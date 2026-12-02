@@ -1,6 +1,6 @@
 # CLAUDE.md — tracker module
 
-The tracker is a standalone Spring Boot 3.5.3 CLI service (Java 17) that indexes and synchronizes
+The tracker is a standalone Spring Boot 4.0.x CLI service (Java 17) that indexes and synchronizes
 Alfresco nodes into Elasticsearch. This file captures the non-obvious architecture; conceptual docs
 (migrations, modes, indices) live in `README.md` in this directory.
 
@@ -69,14 +69,33 @@ after API spec changes — never edit the generated sources.
 
 ## Elasticsearch client
 
-`co.elastic.clients:elasticsearch-java` + `org.elasticsearch.client:elasticsearch-rest-client` (8.18.1),
+`co.elastic.clients:elasticsearch-java` + `org.elasticsearch.client:elasticsearch-rest-client` (8.19.x),
 configured in `ElasticsearchConfig.java`. Connection props (`elastic.host`, `elastic.port`, …) live in
 `src/main/resources/application.properties`, with profile overrides
 `application-k8s.properties` / `application-debug.properties` / `application-dev.properties`.
 
+The client versions are pinned explicitly in `tracker/pom.xml` and must match the major version of the
+Elasticsearch server (8.x) — the Spring Boot 4 BOM manages the 9.x client, which does not support an 8.x
+server. The client is built by hand (low-level `RestClient` + `JacksonJsonpMapper` with Jackson 2); Boot's
+Elasticsearch auto-configuration and its `elasticsearch` health component are not used.
+
+## Spring Boot 4 specifics (non-obvious)
+
+- **Jackson:** Boot 4 auto-configures only a **Jackson 3** mapper (`tools.jackson.databind.json.JsonMapper`).
+  There is no Jackson 2 `ObjectMapper` bean — inject `JsonMapper` (e.g. `EduSharingService`,
+  `SuggestionTracker`), or build an own Jackson 2 mapper where Jackson 2 is required (`ElasticsearchConfig`,
+  `AlfrescoWebscriptClient`, the generated REST client). Jackson annotations stay in
+  `com.fasterxml.jackson.annotation` for both versions.
+- **Generated REST client:** `openapi-generator-maven-plugin` runs with `useSpringBoot4=true` (Spring Framework 7
+  API, e.g. `HttpHeaders` is no `MultiValueMap` anymore) and keeps Jackson 2 for the generated models.
+- **Security pins:** the version pins in `tracker/pom.xml` (tomcat, jackson, log4j) are imported before
+  `spring-boot-dependencies` and win over the BOM — keep them at least at the BOM versions when bumping Boot,
+  otherwise they downgrade. Netty is intentionally not pinned (reactor-netty of Boot 4 requires netty 4.2).
+
 ## Tests
 
-JUnit 5 + Mockito + AssertJ (via `spring-boot-starter-test`). Tests under `src/test/java` and
+JUnit Jupiter + Mockito + AssertJ (via `spring-boot-starter-test`; Boot 4 brings JUnit 6, Mockito 5 mocks
+inline by default — no `mockito-inline`). Tests under `src/test/java` and
 `src/test/groovy`.
 
 Always build/test with the `dev` profile (`-Pdev`).

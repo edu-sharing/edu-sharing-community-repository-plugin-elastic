@@ -21,7 +21,7 @@
   <properties>
 
     <elastic.stack.version>
-      8.19.25-1
+      8.19.26
     </elastic.stack.version>
 
     <!-- tag of the edu-sharing base images (includes the emSign (eMudhra) trust fix); append a revision suffix (e.g. -1) when an image is rebuilt for the same stack version -->
