@@ -1,8 +1,6 @@
 package org.edu_sharing.elasticsearch.tracker.suggestions;
 
 import co.elastic.clients.elasticsearch.core.GetResponse;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.edu_sharing.elasticsearch.alfresco.client.Node;
 import org.edu_sharing.elasticsearch.elasticsearch.core.WorkspaceService;
@@ -13,6 +11,8 @@ import org.edu_sharing.elasticsearch.tracker.core.config.AlfTransactionTrackerPr
 import org.edu_sharing.generated.repository.backend.services.rest.client.model.PropertySuggestion;
 import org.jetbrains.annotations.Nullable;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.util.*;
@@ -23,9 +23,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 @Component
 public class SuggestionTracker extends AbstractAlfTransactionTracker<AlfTransactionTrackerProperties> {
 
-    private final ObjectMapper mapper;
+    // jackson 3 mapper auto-configured by spring boot 4 (there is no jackson 2 ObjectMapper bean anymore)
+    private final JsonMapper mapper;
 
-    public SuggestionTracker(AlfTransactionTrackerProperties suggestionTrackerProperties, ObjectMapper mapper) {
+    public SuggestionTracker(AlfTransactionTrackerProperties suggestionTrackerProperties, JsonMapper mapper) {
         super(suggestionTrackerProperties);
         this.mapper = mapper;
     }
